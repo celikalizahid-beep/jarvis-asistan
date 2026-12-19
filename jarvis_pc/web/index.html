@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>J.A.R.V.I.S. — Bilgisayar Bağlantısı</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='12' fill='none' stroke='%232ee6ff' stroke-width='3'/><circle cx='16' cy='16' r='5' fill='%232ee6ff'/></svg>">
+</head>
+<body class="down">
+<div class="bg-grid"></div>
+
+<header>
+  <div class="brand">
+    <span class="logo">J.A.R.V.I.S.</span>
+    <span class="sub">Bilgisayar Bağlantısı</span>
+  </div>
+  <div class="chip" id="chip"><i class="dot"></i><span id="chipText">Bağlantı bekleniyor</span></div>
+  <div class="clock" id="clock">--:--</div>
+</header>
+
+<main>
+  <!-- SOL: durum -->
+  <section class="col left">
+    <div class="panel reactor-wrap">
+      <svg class="reactor" viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="r0" cx="100" cy="100" r="92"/>
+        <circle class="r1" cx="100" cy="100" r="80"/>
+        <circle class="r2" cx="100" cy="100" r="66"/>
+        <circle class="r3" cx="100" cy="100" r="52"/>
+        <circle class="core" cx="100" cy="100" r="30"/>
+      </svg>
+      <div class="reactor-label">
+        <b id="statBig">BEKLENİYOR</b>
+        <span id="statSmall">Kart aranıyor…</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Bağlantı</h3>
+      <dl class="kv">
+        <dt>Gecikme</dt><dd id="kvRtt">—</dd>
+        <dt>Wi-Fi sinyali</dt><dd id="kvRssi">—</dd>
+        <dt>Kart IP</dt><dd id="kvDev">—</dd>
+        <dt>Bağlı süre</dt><dd id="kvUp">—</dd>
+        <dt>Bilgisayar</dt><dd id="kvHost">—</dd>
+        <dt>Uygulama dizini</dt><dd id="kvApps">—</dd>
+      </dl>
+      <canvas id="spark" width="280" height="46"></canvas>
+      <p class="hint">Protokol: Wi-Fi · TCP <span id="kvPort">8770</span> · JSON satırları · UDP 8771 ile otomatik keşif</p>
+    </div>
+
+    <div class="panel">
+      <h3>Serbest komut (PowerShell)</h3>
+      <div class="seg" id="segCmd">
+        <button data-v="kapali">Kapalı</button>
+        <button data-v="onayli">Onaylı</button>
+        <button data-v="acik">Açık</button>
+      </div>
+      <p class="hint">“Onaylı”: JARVIS bir komut çalıştırmak istediğinde burada onayınız istenir.</p>
+    </div>
+  </section>
+
+  <!-- ORTA: konusma + komutlar -->
+  <section class="col center">
+    <div class="panel quick">
+      <h3>Hızlı işlemler</h3>
+      <div class="qgrid">
+        <button data-a="ac" data-arg="not defteri"><span>📝</span>Not Defteri</button>
+        <button data-a="ac" data-arg="hesap makinesi"><span>🧮</span>Hesap Makinesi</button>
+        <button data-a="ac" data-arg="dosya gezgini"><span>📁</span>Dosyalar</button>
+        <button data-a="ekran" data-arg=""><span>📸</span>Ekran Görüntüsü</button>
+        <button data-a="medya" data-arg="oynat"><span>⏯</span>Oynat / Duraklat</button>
+        <button data-a="ses" data-arg="azalt"><span>🔉</span>Ses −</button>
+        <button data-a="ses" data-arg="artir"><span>🔊</span>Ses +</button>
+        <button data-a="masaustu" data-arg=""><span>🖥</span>Masaüstü</button>
+        <button data-a="bilgi" data-arg=""><span>🔋</span>Sistem Bilgisi</button>
+        <button data-a="kilitle" data-arg="" class="warn"><span>🔒</span>Kilitle</button>
+      </div>
+    </div>
+
+    <div class="panel feed-wrap">
+      <h3>Konuşma ve komutlar</h3>
+      <div class="feed" id="feed">
+        <div class="empty" id="feedEmpty">
+          “Jarvis, bilgisayarda Spotify'ı aç” deyin ya da aşağıdan yazın.
+        </div>
+      </div>
+      <form class="composer" id="composer">
+        <div class="seg small" id="segMode">
+          <button type="button" data-v="ask" class="on">JARVIS'e sor</button>
+          <button type="button" data-v="run">Bilgisayarda çalıştır</button>
+        </div>
+        <input id="input" autocomplete="off" placeholder="JARVIS'e bir şey sorun…">
+        <button class="send" type="submit">Gönder</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- SAG: loglar -->
+  <section class="col right">
+    <div class="panel log-wrap">
+      <div class="log-head">
+        <h3>Loglar</h3>
+        <div class="tabs" id="tabs">
+          <button data-f="all" class="on">Hepsi</button>
+          <button data-f="jarvis">JARVIS</button>
+          <button data-f="pc">Bilgisayar</button>
+          <button data-f="err">Hatalar</button>
+        </div>
+      </div>
+      <pre class="log" id="log"></pre>
+      <div class="log-foot">
+        <label><input type="checkbox" id="follow" checked> Otomatik kaydır</label>
+        <button id="btnClear">Temizle</button>
+        <button id="btnFolder">Log klasörü</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-box">
+    <div class="modal-title" id="mTitle">Onay</div>
+    <pre class="modal-detail" id="mDetail"></pre>
+    <div class="bar"><i id="mBar"></i></div>
+    <div class="modal-actions">
+      <button id="mNo">Reddet</button>
+      <button id="mYes" class="primary">Onayla</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

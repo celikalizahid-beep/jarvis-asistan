@@ -1,0 +1,28 @@
+# ---- Gizli bilgiler: ASLA yuklenmez
+secrets.h
+!secrets.example.h
+.env
+*.env
+!.env.example
+yedek_gizli/
+jarvis_pc/ayarlar.json
+
+# ---- Kisisel kayitlar
+jarvis_pc/loglar/
+*.log
+
+# ---- Derleme ciktilari
+build/
+**/build/
+.gradle/
+jarvis_android/local.properties
+*.apk
+__pycache__/
+*.pyc
+
+# ---- Ucuncu taraf / test dosyalari
+pantilt/seeed_cad/
+ses_ornekleri/
+
+# ---- Ayri proje (Wi-Fi bilgisi kodun icinde)
+akilli_saat/

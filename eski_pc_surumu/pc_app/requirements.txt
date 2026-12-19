@@ -1,0 +1,10 @@
+google-genai>=1.50
+bleak>=1.0
+numpy
+pillow
+sounddevice
+miniaudio
+edge-tts
+python-dotenv
+# Istege bagli: "Hey Jarvis" uyandirma kelimesi
+# openwakeword
