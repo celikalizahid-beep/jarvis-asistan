@@ -493,6 +493,23 @@ def run_action(verb, arg, source="JARVIS"):
     BUS.emit("res", msg=f"{'✓' if ok else '✗'} {msg}  ({(time.time() - t0) * 1000:.0f} ms)", ok=ok)
     return ok, msg
 
+# ------------------------------------------------------------------ kamera fotograflari (sadece bellekte)
+PHOTO_TTL = 20  # saniye: sonra bellekten silinir, diske hic yazilmaz
+PHOTOS, PHOTO_LOCK = {}, threading.Lock()
+
+def photo_add(jpg, question):
+    pid = secrets.token_hex(6)
+    with PHOTO_LOCK:
+        PHOTOS[pid] = jpg
+    threading.Timer(PHOTO_TTL, photo_drop, args=(pid,)).start()
+    log(f"Kamera fotoğrafı geldi ({len(jpg) // 1024} KB) — {PHOTO_TTL} sn sonra silinecek")
+    BUS.emit("photo", id=pid, q=question, kb=len(jpg) // 1024, ttl=PHOTO_TTL)
+
+def photo_drop(pid):
+    with PHOTO_LOCK:
+        PHOTOS.pop(pid, None)
+    BUS.emit("photo_gone", id=pid)
+
 # ------------------------------------------------------------------ kart baglantisi (TCP)
 class Device:
     def __init__(self):
@@ -562,6 +579,12 @@ def handle_client(conn, addr):
                 BUS.emit("rtt", rtt=DEV.rtt, rssi=DEV.info.get("rssi"))
             elif t == "log":
                 BUS.emit("jlog", text=m.get("s", ""))
+            elif t == "photo":
+                n = int(m.get("n") or 0)
+                if not 0 < n <= 3 * 1024 * 1024: break  # bozuk baslik: baglantiyi yeniden kur
+                jpg = f.read(n)
+                if len(jpg) != n: break
+                photo_add(jpg, m.get("q", ""))
             elif t == "cmd":
                 def work(m=m):
                     ok, msg = run_action(m.get("a", ""), m.get("arg", ""))
@@ -645,6 +668,13 @@ class UI(BaseHTTPRequestHandler):
         p = self.path.split("?")[0]
         if p == "/events": return self._sse()
         if p == "/api/state": return self._json(DEV.state())
+        if p.startswith("/api/photo/"):
+            with PHOTO_LOCK:
+                jpg = PHOTOS.get(p.rsplit("/", 1)[-1])
+            if not jpg: return self.send_error(404)
+            self.send_response(200); self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Cache-Control", "no-store"); self.send_header("Content-Length", str(len(jpg)))
+            self.end_headers(); self.wfile.write(jpg); return
         if p == "/": p = "/index.html"
         fp = os.path.normpath(os.path.join(WEB_DIR, p.lstrip("/")))
         if not fp.startswith(WEB_DIR) or not os.path.isfile(fp): return self.send_error(404)

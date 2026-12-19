@@ -1418,6 +1418,7 @@ static void processTurn(const uint8_t *wav, size_t wavLen, const std::string &te
       reply = "Üzgünüm " USER_TITLE ", kameraya erişemiyorum.";
     } else {
       Log.printf("[KAMERA] %u bayt\n", fb->len);
+      pcSendPhoto(fb->buf, fb->len, userText);  // bilgisayar bagliysa arayuzde de gorunsun
       // gecmis gonderilmez (token tasarrufu); soru fotografla birlikte gider
       std::string q = "Soru: \"" + userText + "\". Ekteki kamera fotoğrafına bakarak cevap ver; eylem foto olmasın.";
       std::string raw2;

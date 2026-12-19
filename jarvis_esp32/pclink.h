@@ -39,6 +39,30 @@ static bool pcSendJson(JsonDocument &d) {
   return n == s.length();
 }
 
+// Cekilen fotografi bilgisayara gonderir (arayuzde ~20 sn gorunur, diske yazilmaz).
+// Bicim: {"t":"photo","n":<bayt>,"q":"soru"}\n ardindan n bayt JPEG.
+static bool pcSendPhoto(const uint8_t *jpg, size_t len, const std::string &question) {
+  if (!pcConnected || !jpg || !len) return false;
+  JsonDocument d;
+  d["t"] = "photo"; d["n"] = (uint32_t)len; d["q"] = question.c_str();
+  String h;
+  serializeJson(d, h);
+  h += '\n';
+  uint32_t t0 = millis();
+  xSemaphoreTake(pcTxLock, portMAX_DELAY);  // baslik ve veri araya log girmeden ard arda gitmeli
+  bool ok = pcCli.write((const uint8_t *)h.c_str(), h.length()) == h.length();
+  for (size_t off = 0; ok && off < len;) {
+    size_t n = pcCli.write(jpg + off, len - off > 4096 ? 4096 : len - off);
+    if (!n) ok = false;
+    off += n;
+    if (millis() - t0 > 5000) ok = false;  // ag takildiysa ana donguyu bekletme
+  }
+  xSemaphoreGive(pcTxLock);
+  if (ok) Log.printf("[PC] fotograf gonderildi (%u KB, %lu ms)\n", (unsigned)(len / 1024), millis() - t0);
+  else { Log.println("[PC] fotograf gonderilemedi"); pcCli.stop(); pcConnected = false; }
+  return ok;
+}
+
 // Ana donguden: bilgisayarda bir is yaptir, sonucu bekle.
 static bool pcCommand(const std::string &verb, const std::string &arg, std::string &msg, uint32_t timeoutMs) {
   if (!pcConnected) { msg = "Bilgisayar bağlı değil " USER_TITLE "."; return false; }

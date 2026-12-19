@@ -134,6 +134,8 @@ function connect() {
           d.querySelector(".tx").textContent += "  →  " + ev.msg.replace(/^[✓✗]\s*/, ""); }
         break; }
       case "confirm": showConfirm(ev); break;
+      case "photo": showPhoto(ev); logLine(`Kamera fotoğrafı geldi (${ev.kb} KB)`, "pc", "", ev.ts); break;
+      case "photo_gone": goPhoto(ev.id); break;
       case "confirm_done": if ($("modal").dataset.id === ev.id) hideConfirm(); break;
     }
   };
@@ -149,8 +151,38 @@ const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Typ
 
 document.querySelector(".qgrid").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.ask) {
+    post("/api/ask", { text: b.dataset.ask }).then(r => {
+      if (!r.ok) logLine("JARVIS bağlı değil, kameraya bakılamadı.", "pc", "err"); });
+    return;
+  }
   post("/api/run", { a: b.dataset.a, arg: b.dataset.arg });
 };
+
+// ---------------------------------------------------------------- kamera fotografi (20 sn gorunur, sonra silinir)
+function showPhoto(ev) {
+  $("feedEmpty")?.remove();
+  const d = document.createElement("div");
+  d.className = "msg photo"; d.id = "ph-" + ev.id;
+  d.innerHTML = `<span class="who">Kamera</span><span class="tx"></span><img alt="Kamera görüntüsü">
+    <div class="bar"><i></i></div><time>${hhmm(ev.ts)}</time>`;
+  d.querySelector(".tx").textContent = (ev.q ? "“" + ev.q + "” · " : "") + ev.kb + " KB · " + ev.ttl + " sn sonra silinir";
+  const img = d.querySelector("img");
+  img.src = "/api/photo/" + ev.id;
+  img.onclick = () => { const lb = document.createElement("div"); lb.className = "lightbox";
+    lb.innerHTML = `<img src="${img.src}">`; lb.onclick = () => lb.remove(); document.body.append(lb); };
+  feed.append(d); feed.scrollTop = feed.scrollHeight;
+  const bar = d.querySelector(".bar i"), t0 = Date.now(), total = ev.ttl * 1000;
+  const tick = setInterval(() => { const left = 1 - (Date.now() - t0) / total;
+    bar.style.width = Math.max(0, left * 100) + "%"; if (left <= 0) { clearInterval(tick); goPhoto(ev.id); } }, 200);
+}
+function goPhoto(id) {
+  const d = $("ph-" + id); if (!d || d.classList.contains("gone")) return;
+  d.classList.add("gone");
+  const img = d.querySelector("img"); img.removeAttribute("src");
+  d.querySelector(".tx").textContent = "Fotoğraf silindi.";
+  document.querySelector(".lightbox")?.remove();
+}
 function segSet(id, v) { [...$(id).children].forEach(x => x.classList.toggle("on", x.dataset.v === v)); }
 $("segCmd").onclick = e => { const b = e.target.closest("button"); if (!b) return;
   segSet("segCmd", b.dataset.v); post("/api/settings", { serbest_komut: b.dataset.v }); };
